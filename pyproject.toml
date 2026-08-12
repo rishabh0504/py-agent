@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lokal-ai-agent"
+version = "0.1.0"
+description = "A minimalist PySide6 Desktop GUI Agent powered by LangChain and local Ollama AI models"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "PySide6>=6.5.0",
+    "requests>=2.31.0",
+    "urllib3>=2.0.0",
+    "langchain>=0.3.0",
+    "langchain-ollama>=0.2.0",
+    "langchain-core>=0.3.0",
+    "langgraph>=0.2.0",
+    "python-dotenv>=1.0.0",
+    "jurigged>=0.6.0",
+    "watchfiles>=1.2.0"
+]
+
+[project.scripts]
+lokal-ai = "main:main"
+lokal-dev = "dev:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

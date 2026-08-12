@@ -1,0 +1,48 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment Variables
+.env
+!.env.example
+
+# SQLite Databases & Local Storage
+*.db
+*.sqlite
+*.sqlite3
+workspace_data.db
+
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Build & Packaging Outputs
+build/
+dist/
+*.egg-info/
+*.egg
+*.dmg
+*.app/
+
+# IDE & Editor Cache
+.idea/
+.vscode/
+*.swp
+*.swo
+.project
+.pydevproject
+
+# Testing & Tool Caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/

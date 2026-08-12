@@ -55,10 +55,19 @@ from ...constants.chat_styles import (
 )
 
 # pyrefly: ignore [missing-import]
+from ...core.db_manager import db_manager
+
+# pyrefly: ignore [missing-import]
+from ...core.env import EnvConfig
+
+# pyrefly: ignore [missing-import]
 from ...core.langchain_worker import LangChainRunnerWorker
 
 # pyrefly: ignore [missing-import]
 from ...core.markdown_renderer import MarkdownRenderer
+
+# pyrefly: ignore [missing-import]
+from ...prompts.system_prompt import get_system_prompt
 
 
 class MessageBubbleWidget(QFrame):
@@ -174,10 +183,12 @@ class ChatTextArea(QTextEdit):
 class ChatWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.host_url = "http://localhost:11434"
-        self.selected_model = "gemma3:4b"
+        self.host_url = EnvConfig.get_ollama_host()
+        self.selected_model = EnvConfig.get_ollama_model()
         self.messages_history = []
+
         self.selected_workspace_path = None
+        self.active_workspace_record = None
 
         self.current_worker = None
         self.active_stream_bubble = None
@@ -248,7 +259,7 @@ class ChatWindow(QWidget):
 
         # Initial Welcome Message
         self._add_assistant_message(
-            "Hello! How can I assist you in your workspace today? Powered by **LangChain ChatOllama** engine."
+            f"Hello! How can I assist you in your workspace today? Powered by **LangChain ChatOllama ({self.selected_model})** engine."
         )
 
         # --- Bottom Input Area Container ---
@@ -284,6 +295,7 @@ class ChatWindow(QWidget):
         self.folder_remove_btn = QPushButton(ICON_REMOVE)
         self.folder_remove_btn.setObjectName("FolderRemoveButton")
         self.folder_remove_btn.setCursor(Qt.PointingHandCursor)
+        self.folder_remove_btn.setToolTip("Detach workspace folder")
         self.folder_remove_btn.clicked.connect(self.clear_workspace_folder)
 
         folder_pill_layout.addWidget(self.folder_pill_label)
@@ -332,17 +344,22 @@ class ChatWindow(QWidget):
         main_layout.addWidget(input_container)
 
     def select_workspace_folder(self):
+        """Open folder dialog, save workspace metadata to SQLite, and display badge."""
         folder_path = QFileDialog.getExistingDirectory(
             self, "Select Workspace Folder", os.path.expanduser("~")
         )
         if folder_path:
             self.selected_workspace_path = folder_path
-            folder_name = os.path.basename(folder_path) or folder_path
+            self.active_workspace_record = db_manager.save_workspace(folder_path)
+            folder_name = self.active_workspace_record["folder_name"]
             self.folder_pill_label.setText(f"{ICON_FOLDER} {folder_name}")
             self.folder_pill_frame.setVisible(True)
 
     def clear_workspace_folder(self):
+        """Detach current workspace folder and reset active workspace in db_manager."""
         self.selected_workspace_path = None
+        self.active_workspace_record = None
+        db_manager.set_active_workspace(None)
         self.folder_pill_label.setText("")
         self.folder_pill_frame.setVisible(False)
 
@@ -363,10 +380,35 @@ class ChatWindow(QWidget):
 
         self._add_assistant_message("Conversation reset. How can I help you?")
 
+    def get_effective_system_prompt(self) -> str:
+        """Combine official system_prompt with live attached workspace context metadata."""
+        base_prompt = get_system_prompt()
+        ws_context = db_manager.get_workspace_context_prompt(
+            self.selected_workspace_path
+        )
+        return f"{base_prompt}\n\n{ws_context}"
+
+    def _is_worker_running(self) -> bool:
+        """Safely check if current worker thread is running without Shiboken RuntimeError."""
+        if not self.current_worker:
+            return False
+        try:
+            return self.current_worker.isRunning()
+        except RuntimeError:
+            return False
+
     def send_message(self):
         text = self.input_edit.toPlainText().strip()
         if not text:
             return
+
+        # Stop previous worker thread safely if running
+        if self._is_worker_running():
+            try:
+                self.current_worker.stop()
+                self.current_worker.wait(1000)
+            except RuntimeError:
+                pass
 
         self.input_edit.clear()
 
@@ -383,11 +425,13 @@ class ChatWindow(QWidget):
         )
         self._scroll_to_bottom()
 
+        effective_system_prompt = self.get_effective_system_prompt()
+
         self.current_worker = LangChainRunnerWorker(
             host_url=self.host_url,
             model=self.selected_model,
             messages=self.messages_history,
-            system_prompt=None,
+            system_prompt=effective_system_prompt,
         )
         self.current_worker.token_received.connect(self._on_token_received)
         self.current_worker.finished_signal.connect(self._on_stream_finished)
@@ -422,13 +466,15 @@ class ChatWindow(QWidget):
                 final_text = self.active_stream_bubble.raw_text
             self.messages_history.append({"role": "assistant", "content": final_text})
 
-        self.current_worker = None
         self.active_stream_bubble = None
         self._scroll_to_bottom()
 
     def stop_generation(self):
-        if self.current_worker:
-            self.current_worker.stop()
+        if self._is_worker_running():
+            try:
+                self.current_worker.stop()
+            except RuntimeError:
+                pass
 
     def _add_user_message(self, text: str):
         bubble = MessageBubbleWidget("user", text)

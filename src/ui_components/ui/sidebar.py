@@ -139,10 +139,10 @@ class SideBar(QWidget):
             )
             self.model_combo.addItems(models)
 
-            # Auto-select gemma3:4b if present
+            # Auto-select qwen2.5-coder:7b if present
             default_index = 0
             for i, m in enumerate(models):
-                if "gemma3:4b" in m:
+                if "qwen2.5-coder:7b" in m:
                     default_index = i
                     break
             self.model_combo.setCurrentIndex(default_index)

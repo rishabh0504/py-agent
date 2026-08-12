@@ -11,7 +11,7 @@ A pristine, minimalist PySide6 desktop GUI client for chatting with local [Ollam
 - **🎨 Configurable Styling & Constants**: All styling parameters (colors, fonts, dimensions, icons, button sizes) are centralized in `src/constants/chat_styles.py`.
 - **📝 Live Markdown Preview Engine**: Modular `MarkdownRenderer` parsing headings (`#`), bold (`**`), italics (`*`), bullet lists (`-`), inline code, and styled fenced code blocks (```python ... ```).
 - **👤 Circular Avatars & Copy Button**: Distinct circular avatar icons for User (`👤`) and Assistant (`✦`), plus a `📋` copy button for copying message content directly to clipboard with visual confirmation.
-- **⚙️ Model Management**: Live sidebar displaying host connection status (`http://localhost:11434`), model selection dropdown (`gemma3:4b`), and dynamic model tag fetching.
+- **⚙️ Model Management**: Live sidebar displaying host connection status (`http://localhost:11434`), model selection dropdown (`qwen2.5-coder:7b`), and dynamic model tag fetching.
 - **📦 Installable Package & macOS DMG**: Standard PEP 517 packaging with `lokal-ai` CLI launcher and `./build_dmg.sh` script to build standalone macOS `.app` bundles and `.dmg` installers.
 
 ---
@@ -26,7 +26,7 @@ A pristine, minimalist PySide6 desktop GUI client for chatting with local [Ollam
   ollama serve
 
   # Pull a local model
-  ollama pull gemma3:4b
+  ollama pull qwen2.5-coder:7b
   ```
 
 ### 2. Install Package
